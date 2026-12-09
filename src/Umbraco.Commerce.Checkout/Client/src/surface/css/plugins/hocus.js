@@ -1,6 +1,6 @@
-const plugin = require('tailwindcss/plugin');
+import plugin from 'tailwindcss/plugin';
 
-module.exports = plugin(function ({ addVariant, e }) {
+export default plugin(function ({ addVariant, e }) {
 
     addVariant('hocus', ({ modifySelectors, separator }) => {
         modifySelectors(({ className }) => {

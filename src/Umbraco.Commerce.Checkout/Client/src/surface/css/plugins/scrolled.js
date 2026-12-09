@@ -1,8 +1,8 @@
-const plugin = require('tailwindcss/plugin');
+import plugin from 'tailwindcss/plugin';
 
-module.exports = plugin(function ({ addVariant, e }) {
+export default plugin(function ({ addVariant, e }) {
 
-    addVariant('scrolled', ({ modifySelectors, separator, container }) => {
+    addVariant('scrolled', ({ modifySelectors, separator }) => {
         modifySelectors(({ selector }) => {
             return `.scrolled .${e(`scrolled${separator}`)}${selector.substr(1)}`;
         });

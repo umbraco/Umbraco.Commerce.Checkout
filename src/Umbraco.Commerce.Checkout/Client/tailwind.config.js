@@ -1,4 +1,7 @@
-module.exports = {
+import hocus from './src/surface/css/plugins/hocus.js';
+import scrolled from './src/surface/css/plugins/scrolled.js';
+
+export default {
   mode: 'jit',
   content: [
     '../Views/UmbracoCommerceCheckout/**/*.cshtml',
@@ -32,7 +35,7 @@ module.exports = {
     container: false,
   },
   plugins: [
-    require('./src/surface/css/plugins/hocus'),
-    require('./src/surface/css/plugins/scrolled'),
+    hocus,
+    scrolled,
   ],
 };

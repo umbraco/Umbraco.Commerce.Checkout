@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using Umbraco.Cms.Core;
+using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
@@ -17,22 +20,62 @@ using UmbracoCommerceConstants = Umbraco.Commerce.Cms.Constants;
 
 namespace Umbraco.Commerce.Checkout.Events
 {
-    public class SyncZeroValuePaymentProviderContinueUrl(
-        IDocumentNavigationQueryService documentNavigationQueryService,
-        IContentService contentService,
-        IIdKeyMap keyMap,
-        IServerRoleAccessor serverRoleAccessor,
-        IUmbracoCommerceApi commerceApi,
-        IPublishedUrlProvider publishedUrlProvider)
-        : ContentOfTypeCacheRefresherNotificationHandlerBase(documentNavigationQueryService, contentService, keyMap, serverRoleAccessor)
+    public class SyncZeroValuePaymentProviderContinueUrl : ContentOfTypeCacheRefresherNotificationHandlerBase
     {
-        private readonly IDocumentNavigationQueryService _documentNavigationQueryService = documentNavigationQueryService;
-        private readonly IContentService _contentService = contentService;
+        private readonly IDocumentNavigationQueryService _documentNavigationQueryService;
+        private readonly IContentService _contentService;
+        private readonly IUmbracoCommerceApi _commerceApi;
+        private readonly IPublishedUrlProvider _publishedUrlProvider;
+        private readonly IRuntimeState _runtimeState;
+
+        [Obsolete("Use the constructor that takes IRuntimeState. Will be removed in v21.0.0")]
+        public SyncZeroValuePaymentProviderContinueUrl(
+            IDocumentNavigationQueryService documentNavigationQueryService,
+            IContentService contentService,
+            IIdKeyMap keyMap,
+            IServerRoleAccessor serverRoleAccessor,
+            IUmbracoCommerceApi commerceApi,
+            IPublishedUrlProvider publishedUrlProvider)
+            : this(
+                documentNavigationQueryService,
+                contentService,
+                keyMap,
+                serverRoleAccessor,
+                commerceApi,
+                publishedUrlProvider,
+                StaticServiceProvider.Instance.GetRequiredService<IRuntimeState>())
+        {
+        }
+
+        [ActivatorUtilitiesConstructor]
+        public SyncZeroValuePaymentProviderContinueUrl(
+            IDocumentNavigationQueryService documentNavigationQueryService,
+            IContentService contentService,
+            IIdKeyMap keyMap,
+            IServerRoleAccessor serverRoleAccessor,
+            IUmbracoCommerceApi commerceApi,
+            IPublishedUrlProvider publishedUrlProvider,
+            IRuntimeState runtimeState)
+            : base(documentNavigationQueryService, contentService, keyMap, serverRoleAccessor)
+        {
+            _documentNavigationQueryService = documentNavigationQueryService;
+            _contentService = contentService;
+            _commerceApi = commerceApi;
+            _publishedUrlProvider = publishedUrlProvider;
+            _runtimeState = runtimeState;
+        }
 
         protected override string ContentTypeAlias => UmbracoCommerceCheckoutConstants.ContentTypes.Aliases.CheckoutStepPage;
 
         protected override async Task HandleContentOfTypeAsync(IContent content)
         {
+            // During an unattended upgrade the content cache is refreshed before Umbraco Commerce
+            // has initialised, so skip; the continue URL is synced on the next publish/refresh.
+            if (_runtimeState.Level != RuntimeLevel.Run)
+            {
+                return;
+            }
+
             if (IsConfirmationPageType(content))
             {
                 await DoSyncZeroValuePaymentProviderContinueUrlAsync(content);
@@ -97,24 +140,24 @@ namespace Umbraco.Commerce.Checkout.Events
             }
 
             // Get the payment method and set the continue URL
-            PaymentMethodReadOnly paymentMethod = await commerceApi.GetPaymentMethodAsync(storeId.Value, UmbracoCommerceCheckoutConstants.PaymentMethods.Aliases.ZeroValue);
+            PaymentMethodReadOnly paymentMethod = await _commerceApi.GetPaymentMethodAsync(storeId.Value, UmbracoCommerceCheckoutConstants.PaymentMethods.Aliases.ZeroValue);
 
             if (paymentMethod == null)
             {
                 return;
             }
 
-            IPaymentProvider? paymentProvider = await commerceApi.GetPaymentProviderAsync(paymentMethod.PaymentProviderAlias);
+            IPaymentProvider? paymentProvider = await _commerceApi.GetPaymentProviderAsync(paymentMethod.PaymentProviderAlias);
             PaymentProviderSettingDefinition? setting = paymentProvider?.SettingDefinitions.FirstOrDefault(x => x.Key.InvariantEquals("continueUrl"));
 
             if (setting != null)
             {
-                await commerceApi.Uow.ExecuteAsync(async uow =>
+                await _commerceApi.Uow.ExecuteAsync(async uow =>
                 {
                     PaymentMethod writable = await paymentMethod.AsWritableAsync(uow)
-                        .SetSettingAsync(setting.Key, publishedUrlProvider.GetUrl(content.Key));
+                        .SetSettingAsync(setting.Key, _publishedUrlProvider.GetUrl(content.Key));
 
-                    await commerceApi.SavePaymentMethodAsync(writable);
+                    await _commerceApi.SavePaymentMethodAsync(writable);
 
                     uow.Complete();
                 });

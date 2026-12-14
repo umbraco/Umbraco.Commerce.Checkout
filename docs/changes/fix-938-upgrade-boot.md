@@ -60,7 +60,7 @@ Chosen over guarding the shared base class, which would also skip `SetStoreCheck
 - [x] Add the runtime-level guard and the new constructor to
       `SyncZeroValuePaymentProviderContinueUrl`, keeping the old constructor as an `[Obsolete]`
       proxy. Verify with `dotnet pack -c Release` that ApiCompat raises no `CP0002`.
-- [ ] Run the repro on a demo site (Commerce 17.2.x + Checkout, unattended package migrations
+- [x] Run the repro on a demo site (Commerce 17.2.x + Checkout, unattended package migrations
       on, upgrade Commerce) before and after, and confirm the continue URL still syncs on the
       next publish of the Confirmation page.
 
@@ -85,3 +85,5 @@ Chosen over guarding the shared base class, which would also skip `SetStoreCheck
 
 PR: https://github.com/umbraco/Umbraco.Commerce.Checkout/pull/82
 - Task 1: `596b706`. Release build and pack pass, no CP0002. Reviewer PASS.
+- Task 2: demo site (DemoStore support/17.x, CMS 17.7.2, Commerce 17.2.10, Checkout installed, a no-op test package migration, unattended package migrations on). Before: `BootFailedException`, NRE in `EventBus.DispatchAsync` from this handler. After: "Unattended upgrade completed successfully", front end 200, and publishing the Confirmation page still updates the Zero Value `continueUrl`.
+- Ported by cherry-pick to `v18/topic/fix-938-upgrade-boot` and `v19/topic/fix-938-upgrade-boot`; release pack passes on both, no CP0002.

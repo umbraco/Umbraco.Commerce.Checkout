@@ -57,7 +57,7 @@ Chosen over guarding the shared base class, which would also skip `SetStoreCheck
 
 ## Tasks
 
-- [ ] Add the runtime-level guard and the new constructor to
+- [x] Add the runtime-level guard and the new constructor to
       `SyncZeroValuePaymentProviderContinueUrl`, keeping the old constructor as an `[Obsolete]`
       proxy. Verify with `dotnet pack -c Release` that ApiCompat raises no `CP0002`.
 - [ ] Run the repro on a demo site (Commerce 17.2.x + Checkout, unattended package migrations
@@ -82,3 +82,6 @@ Chosen over guarding the shared base class, which would also skip `SetStoreCheck
   `RuntimeLevel.Run`.
 
 ## Log
+
+PR: https://github.com/umbraco/Umbraco.Commerce.Checkout/pull/82
+- Task 1: `596b706`. Release build and pack pass, no CP0002. Reviewer PASS.
